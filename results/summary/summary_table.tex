@@ -1,0 +1,14 @@
+% Requer \usepackage{booktabs} no preâmbulo
+\begin{table}[htbp]
+  \centering
+  \caption{Comparação dos modelos no CIFAR-10.}
+  \label{tab:comparacao_modelos}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{llrrrrr}
+    \toprule
+    Experimento & Modelo & Parâm. & Acc. val (\%) & Acc. teste (\%) & Treino (min) & Infer. (ms/img) \\
+    \midrule
+    p1\_smoke\_dummy\_cnn & DummyCNN & 5.4k & 24.09 & 21.12 & 0.3 & 0.0039 \\
+    \bottomrule
+  \end{tabular}}
+\end{table}

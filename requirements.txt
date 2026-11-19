@@ -1,0 +1,8 @@
+# Dependências de alto nível (sem versões travadas de CUDA/SO).
+# No Colab/Kaggle, torch e torchvision já vêm instalados com suporte a GPU.
+# Localmente, instale o PyTorch com CUDA seguindo https://pytorch.org/get-started/locally/
+torch>=2.0
+torchvision>=0.15
+numpy>=1.24
+matplotlib>=3.7
+

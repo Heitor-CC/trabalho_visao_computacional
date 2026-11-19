@@ -1,0 +1,2 @@
+experiment,author,model,img_size,params_total,params_trainable,best_val_acc,test_acc,epochs,train_time_min,epoch_time_s,inference_ms_per_image
+p1_smoke_dummy_cnn,p1,DummyCNN,32,5418,5418,0.24090908467769623,0.21119999885559082,2,0.2857350200007204,8.57008004997624,0.003919635322588868
