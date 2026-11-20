@@ -87,6 +87,10 @@ config = {
     "author": "p2",                          # p1 | p2 | p3 | p4  (prefixo automático)
     "model_name": "CustomCNN-baseline",
     "description": "Baseline: 3 blocos conv (32-64-128), BN, FC 256, dropout 0.5",
+    "architecture": {                        # opcional: também pode passar argumentos direto no CustomCNN(...)
+        "filters": [32, 64, 128], "convs_per_block": 2, "kernel_size": 3,
+        "fc_neurons": [256], "use_batchnorm": True, "dropout_rate": 0.5,
+    },
     "epochs": 30, "batch_size": 128,
     "optimizer": "sgd", "lr": 0.01, "momentum": 0.9, "weight_decay": 5e-4,
     "scheduler": "cosine",
@@ -94,7 +98,7 @@ config = {
 }
 
 if __name__ == "__main__":                   # obrigatório no Windows (num_workers > 0)
-    run_experiment(lambda: CustomCNN(), config)   # passar uma função garante init reprodutível
+    run_experiment(lambda: CustomCNN.from_config(config), config)  # descrição arquitetural salva automaticamente no config.json
 ```
 
 Para Transfer Learning (P3/P4):
@@ -136,7 +140,7 @@ Gera em `results/summary/`: `summary_table.md`, `summary_table.tex` (requer `\us
 
 | Arquivo | Conteúdo |
 |---|---|
-| `config.json` | hiperparâmetros, seed, resolução, augmentation, normalização, autor, nº de parâmetros, hardware/software |
+| `config.json` | hiperparâmetros (incl. função de perda), descrição completa da arquitetura (`architecture`), seed, resolução, augmentation, normalização, autor, nº de parâmetros, hardware/software |
 | `metrics.json` | histórico por época, melhor val_acc/época, parâmetros, tempos de treino/inferência, avaliação de validação e (se houver) teste |
 | `model_summary.txt` | arquitetura impressa e contagem de parâmetros |
 | `learning_curves.png` | loss e acurácia (treino × validação) |

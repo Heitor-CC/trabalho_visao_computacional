@@ -52,6 +52,7 @@ DEFAULT_CONFIG: dict = {
     "num_workers": 2,
     "subset_size": None,            # nº de imagens de treino (smoke test); None = 45k completas
     # Otimização
+    "loss": "CrossEntropyLoss",
     "epochs": 30,
     "optimizer": "sgd",             # sgd | adam | adamw
     "lr": 0.01,
@@ -128,6 +129,53 @@ def build_scheduler(optimizer: torch.optim.Optimizer, cfg: dict):
 def checkpoint_path_for(cfg: dict) -> Path:
     """Caminho do melhor checkpoint: <checkpoint_dir>/<experiment_name>/best.pt."""
     return resolve_path(cfg["checkpoint_dir"]) / cfg["experiment_name"] / "best.pt"
+
+
+def extract_architecture_info(model: nn.Module) -> dict:
+    """Extrai metadados arquiteturais do modelo para registro automático em config.json.
+
+    Usa `model.get_architecture_config()` quando disponível (ex.: CustomCNN); caso contrário,
+    inspeciona automaticamente os módulos PyTorch do modelo.
+    """
+    if hasattr(model, "get_architecture_config") and callable(model.get_architecture_config):
+        return model.get_architecture_config()
+
+    convs, fcs, pools, acts, dropouts = [], [], [], [], []
+    num_bn = 0
+    for m in model.modules():
+        if isinstance(m, nn.Conv2d):
+            convs.append((m.out_channels, m.kernel_size[0] if m.kernel_size[0] == m.kernel_size[1]
+                          else list(m.kernel_size)))
+        elif isinstance(m, nn.Linear):
+            fcs.append(m.out_features)
+        elif isinstance(m, (nn.BatchNorm1d, nn.BatchNorm2d)):
+            num_bn += 1
+        elif isinstance(m, (nn.MaxPool2d, nn.AvgPool2d, nn.AdaptiveAvgPool2d, nn.AdaptiveMaxPool2d)):
+            k = getattr(m, "kernel_size", getattr(m, "output_size", None))
+            pools.append(f"{type(m).__name__}({k})")
+        elif isinstance(m, (nn.ReLU, nn.LeakyReLU, nn.GELU, nn.ELU, nn.SiLU, nn.Hardswish)):
+            acts.append(type(m).__name__)
+        elif isinstance(m, (nn.Dropout, nn.Dropout2d)):
+            dropouts.append(round(float(m.p), 4))
+
+    params = count_parameters(model)
+    return {
+        "model_type": type(model).__name__,
+        "num_conv_layers": len(convs),
+        "num_fc_layers": len(fcs),
+        "total_parametric_layers": len(convs) + len(fcs),
+        "filters_per_conv_layer": [c[0] for c in convs],
+        "kernel_sizes": sorted({c[1] for c in convs}, key=str),
+        "activations": sorted(set(acts)),
+        "pooling": sorted(set(pools)),
+        "num_pooling_layers": len(pools),
+        "use_batchnorm": num_bn > 0,
+        "num_batchnorm_layers": num_bn,
+        "dropout_rates": sorted(set(dropouts)),
+        "fc_layers_neurons": fcs,
+        "total_parameters": params["total"],
+        "trainable_parameters": params["trainable"],
+    }
 
 
 # --------------------------------------------------------------------------------------
@@ -349,7 +397,8 @@ def run_experiment(
 
     exp_dir = make_experiment_dir(cfg["experiment_name"], cfg["output_dir"])
     params = count_parameters(model)
-    save_json({**cfg, "params": params, "hardware": get_hardware_info(),
+    architecture = extract_architecture_info(model)
+    save_json({**cfg, "architecture": architecture, "params": params, "hardware": get_hardware_info(),
                "created_at": timestamp()}, exp_dir / "config.json")
     (exp_dir / "model_summary.txt").write_text(
         f"{model}\n\nParâmetros totais: {params['total']:,}\n"
@@ -448,5 +497,6 @@ def evaluate_test_from_checkpoint(
 
 __all__ = [
     "DEFAULT_CONFIG", "NUM_CLASSES", "build_config", "build_optimizer", "build_scheduler",
-    "train", "evaluate", "run_experiment", "evaluate_test_from_checkpoint",
+    "extract_architecture_info", "train", "evaluate", "run_experiment",
+    "evaluate_test_from_checkpoint",
 ]
