@@ -8,7 +8,10 @@
     \toprule
     Experimento & Modelo & Parâm. & Acc. val (\%) & Acc. teste (\%) & Treino (min) & Infer. (ms/img) \\
     \midrule
-    p1\_smoke\_dummy\_cnn & DummyCNN & 5.4k & 24.09 & 21.12 & 0.3 & 0.0039 \\
+    p2\_baseline & CustomCNN-baseline & 814.6k & 88.08 & — & 11.7 & 0.0461 \\
+    p2\_exp1\_sem\_bn & CustomCNN-SemBatchNorm & 814.1k & 82.40 & — & 11.2 & 0.0464 \\
+    p2\_exp2\_profundidade\_2blocos & CustomCNN-2Blocos & 1.12M & 83.62 & — & 11.2 & 0.0409 \\
+    p2\_exp2\_profundidade\_4blocos & CustomCNN-4Blocos & 1.44M & 89.82 & 89.44 & 11.2 & 0.0534 \\
     \bottomrule
   \end{tabular}}
 \end{table}
