@@ -1,0 +1,145 @@
+{
+  "experiment_name": "p3_resnet18_partial_128",
+  "author": "p3",
+  "model_name": "ResNet18-partial",
+  "description": "Backbone ImageNet com layer4 + FC treináveis.",
+  "smoke_test": false,
+  "img_size": 128,
+  "augment": true,
+  "normalization": "imagenet",
+  "batch_size": 128,
+  "eval_batch_size": 256,
+  "num_workers": 6,
+  "subset_size": null,
+  "loss": "CrossEntropyLoss",
+  "epochs": 30,
+  "optimizer": "adamw",
+  "lr": 0.0003,
+  "momentum": 0.9,
+  "nesterov": true,
+  "weight_decay": 0.0001,
+  "scheduler": "cosine",
+  "step_size": 10,
+  "gamma": 0.1,
+  "label_smoothing": 0.0,
+  "early_stopping_patience": null,
+  "amp": true,
+  "seed": 42,
+  "deterministic": false,
+  "device": null,
+  "output_dir": "results",
+  "checkpoint_dir": "checkpoints",
+  "save_checkpoint": true,
+  "strategy": "partial",
+  "pretrained_weights": "IMAGENET1K_V1",
+  "freeze_bn_stats": true,
+  "diff_lr": false,
+  "lr_head": null,
+  "trainable_layers": {
+    "conv1": {
+      "status": "congelado",
+      "trainable": 0,
+      "total": 9408
+    },
+    "bn1": {
+      "status": "congelado",
+      "trainable": 0,
+      "total": 128
+    },
+    "layer1": {
+      "status": "congelado",
+      "trainable": 0,
+      "total": 147968
+    },
+    "layer2": {
+      "status": "congelado",
+      "trainable": 0,
+      "total": 525568
+    },
+    "layer3": {
+      "status": "congelado",
+      "trainable": 0,
+      "total": 2099712
+    },
+    "layer4": {
+      "status": "treinável",
+      "trainable": 8393728,
+      "total": 8393728
+    },
+    "fc": {
+      "status": "treinável",
+      "trainable": 5130,
+      "total": 5130
+    }
+  },
+  "architecture": {
+    "model_type": "TransferResNet18",
+    "num_conv_layers": 20,
+    "num_fc_layers": 1,
+    "total_parametric_layers": 21,
+    "filters_per_conv_layer": [
+      64,
+      64,
+      64,
+      64,
+      64,
+      128,
+      128,
+      128,
+      128,
+      128,
+      256,
+      256,
+      256,
+      256,
+      256,
+      512,
+      512,
+      512,
+      512,
+      512
+    ],
+    "kernel_sizes": [
+      1,
+      3,
+      7
+    ],
+    "activations": [
+      "ReLU"
+    ],
+    "pooling": [
+      "AdaptiveAvgPool2d((1, 1))",
+      "MaxPool2d(3)"
+    ],
+    "num_pooling_layers": 2,
+    "use_batchnorm": true,
+    "num_batchnorm_layers": 20,
+    "dropout_rates": [],
+    "fc_layers_neurons": [
+      10
+    ],
+    "total_parameters": 11181642,
+    "trainable_parameters": 8398858
+  },
+  "params": {
+    "total": 11181642,
+    "trainable": 8398858
+  },
+  "hardware": {
+    "runtime": "local",
+    "os": "Linux 7.3.0-4-cachyos",
+    "python_version": "3.14.8",
+    "torch_version": "2.15.0+cu132",
+    "torchvision_version": "0.29.2+cu132",
+    "numpy_version": "2.5.5",
+    "cpu": "x86_64",
+    "cpu_count": 20,
+    "cuda_available": true,
+    "cuda_version": "13.2",
+    "cudnn_version": 92600,
+    "gpu_name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+    "gpu_count": 1,
+    "gpu_memory_gb": 5.72
+  },
+  "created_at": "2026-12-01T09:29:03"
+}

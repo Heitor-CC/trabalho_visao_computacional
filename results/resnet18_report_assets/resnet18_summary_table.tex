@@ -1,0 +1,19 @@
+% Requer \usepackage{booktabs} no preâmbulo
+\begin{table}[htbp]
+  \centering
+  \caption{ResNet18 no CIFAR-10: estratégias de Transfer Learning. A acurácia de teste
+  é reportada apenas para a configuração escolhida pela validação (em negrito).
+  Inferência medida no conjunto de validação.}
+  \label{tab:resnet18_estrategias}
+  \begin{tabular}{lrrrrr}
+    \toprule
+    Estratégia & Parâm. treináveis & Acc. val. (\%) & Acc. teste (\%) & Treino (s) & Inferência (ms/img) \\
+    \midrule
+    Frozen (apenas FC) & 5.1\,k & 85.50 & --- & 516 & 0.659 \\
+    Partial (layer4 + FC) & 8.40\,M & 94.44 & --- & 651 & 0.461 \\
+    Full (fine-tuning) & 11.18\,M & \textbf{96.38} & \textbf{96.08} & 1351 & 0.466 \\
+    Full + LR diferencial & 11.18\,M & 96.38 & --- & 1363 & 0.606 \\
+    Scratch (sem ImageNet) & 11.18\,M & 91.88 & --- & 1352 & 0.467 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

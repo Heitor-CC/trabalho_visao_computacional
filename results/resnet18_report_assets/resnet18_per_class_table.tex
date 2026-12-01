@@ -1,0 +1,25 @@
+% Requer \usepackage{booktabs} no preâmbulo
+\begin{table}[htbp]
+  \centering
+  \caption{Métricas por classe no conjunto de teste --- Full (fine-tuning).
+  Negrito: maior F1 (\textit{frog}, \textit{ship}); itálico: menor F1 (\textit{cat}).}
+  \label{tab:resnet18_por_classe}
+  \begin{tabular}{lrrrr}
+    \toprule
+    Classe & Precision & Recall & F1 & Suporte \\
+    \midrule
+    airplane & 0.9607 & 0.9780 & 0.9693 & 1000 \\
+    automobile & 0.9741 & 0.9770 & 0.9755 & 1000 \\
+    bird & 0.9724 & 0.9520 & 0.9621 & 1000 \\
+    \textit{cat} & \textit{0.9200} & \textit{0.9080} & \textit{0.9139} & \textit{1000} \\
+    deer & 0.9536 & 0.9650 & 0.9592 & 1000 \\
+    dog & 0.9255 & 0.9320 & 0.9287 & 1000 \\
+    \textbf{frog} & \textbf{0.9780} & \textbf{0.9790} & \textbf{0.9785} & \textbf{1000} \\
+    horse & 0.9691 & 0.9710 & 0.9700 & 1000 \\
+    \textbf{ship} & \textbf{0.9790} & \textbf{0.9780} & \textbf{0.9785} & \textbf{1000} \\
+    truck & 0.9758 & 0.9680 & 0.9719 & 1000 \\
+    \midrule
+    Média (macro) & 0.9608 & 0.9608 & 0.9608 & 10000 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
