@@ -1,0 +1,111 @@
+{
+  "experiment_name": "p2_exp2_profundidade_4blocos",
+  "author": "p2",
+  "model_name": "CustomCNN-4Blocos",
+  "description": "Experimento 2 (P2): Rede mais profunda com 4 blocos conv (32-64-128-256)",
+  "smoke_test": false,
+  "img_size": 32,
+  "augment": true,
+  "normalization": "cifar10",
+  "batch_size": 128,
+  "eval_batch_size": 256,
+  "num_workers": 2,
+  "subset_size": null,
+  "loss": "CrossEntropyLoss",
+  "epochs": 30,
+  "optimizer": "sgd",
+  "lr": 0.01,
+  "momentum": 0.9,
+  "nesterov": true,
+  "weight_decay": 0.0005,
+  "scheduler": "cosine",
+  "step_size": 10,
+  "gamma": 0.1,
+  "label_smoothing": 0.0,
+  "early_stopping_patience": null,
+  "amp": false,
+  "seed": 42,
+  "deterministic": false,
+  "device": null,
+  "output_dir": "results",
+  "checkpoint_dir": "/content/drive/MyDrive/cv_ckpts",
+  "save_checkpoint": true,
+  "architecture": {
+    "model_type": "CustomCNN",
+    "input_shape": [
+      3,
+      32,
+      32
+    ],
+    "num_conv_blocks": 4,
+    "convs_per_block": 2,
+    "num_conv_layers": 8,
+    "num_fc_layers": 2,
+    "total_parametric_layers": 10,
+    "filters": [
+      32,
+      64,
+      128,
+      256
+    ],
+    "filters_per_conv_layer": [
+      32,
+      32,
+      64,
+      64,
+      128,
+      128,
+      256,
+      256
+    ],
+    "kernel_size": 3,
+    "kernel_sizes_per_conv_layer": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+    ],
+    "activation": "relu",
+    "pooling": "MaxPool2d(kernel_size=2)",
+    "num_pooling_layers": 4,
+    "use_batchnorm": true,
+    "num_batchnorm_layers": 8,
+    "conv_dropout": 0.0,
+    "dropout_rate": 0.5,
+    "fc_neurons": [
+      256
+    ],
+    "fc_layers_neurons": [
+      256,
+      10
+    ],
+    "num_classes": 10,
+    "total_parameters": 1438186,
+    "trainable_parameters": 1438186
+  },
+  "params": {
+    "total": 1438186,
+    "trainable": 1438186
+  },
+  "hardware": {
+    "runtime": "colab",
+    "os": "Linux 6.6.159+",
+    "python_version": "3.13.16",
+    "torch_version": "2.14.1+cu130",
+    "torchvision_version": "0.29.1+cu130",
+    "numpy_version": "2.4.6",
+    "cpu": "x86_64",
+    "cpu_count": 2,
+    "cuda_available": true,
+    "cuda_version": "13.0",
+    "cudnn_version": 92800,
+    "gpu_name": "Tesla T4",
+    "gpu_count": 1,
+    "gpu_memory_gb": 14.56
+  },
+  "created_at": "2026-11-30T19:36:11"
+}
