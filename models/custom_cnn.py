@@ -89,11 +89,18 @@ class CustomCNN(nn.Module):
         conv_dropout: float = 0.0,
         num_classes: int = 10,
         img_size: int = 32,
+        *,
+        channels: Sequence[int] | None = None,
+        fc_hidden: int | Sequence[int] | None = None,
+        fc_dropout: float | None = None,
     ):
         super().__init__()
-
-        filters_tuple = _to_int_tuple(filters)
-        fc_tuple = _to_int_tuple(fc_neurons)
+        activation = activation.lower()
+        pooling = pooling.lower()
+        filters_tuple = _to_int_tuple(channels if channels is not None else filters)
+        fc_tuple = _to_int_tuple(fc_hidden if fc_hidden is not None else fc_neurons)
+        dropout_rate = float(fc_dropout if fc_dropout is not None else dropout_rate)
+        conv_dropout = float(conv_dropout)
 
         # Permite kernel_size único (ex: 3) ou lista por bloco (ex: [5, 3, 3])
         if isinstance(kernel_size, int):
@@ -174,19 +181,19 @@ class CustomCNN(nn.Module):
 
     @classmethod
     def from_config(cls, config: dict) -> "CustomCNN":
-        arch = config.get("architecture", config)
+        arch = config.get("architecture", config) if isinstance(config.get("architecture"), dict) else config
         return cls(
-            filters=arch.get("filters", (32, 64, 128)),
+            filters=arch.get("filters", arch.get("channels", (32, 64, 128))),
             kernel_size=arch.get("kernel_size", 3),
             convs_per_block=arch.get("convs_per_block", 2),
             activation=arch.get("activation", "relu"),
             pooling=arch.get("pooling", "max"),
             use_batchnorm=arch.get("use_batchnorm", True),
-            fc_neurons=arch.get("fc_neurons", (256,)),
-            dropout_rate=arch.get("dropout_rate", 0.5),
+            fc_neurons=arch.get("fc_neurons", arch.get("fc_hidden", (256,))),
+            dropout_rate=arch.get("dropout_rate", arch.get("fc_dropout", 0.5)),
             conv_dropout=arch.get("conv_dropout", 0.0),
             num_classes=arch.get("num_classes", config.get("num_classes", 10)),
-            img_size=config.get("img_size", 32),
+            img_size=arch.get("img_size", config.get("img_size", 32)),
         )
 
     def get_architecture_config(self) -> dict:

@@ -28,8 +28,9 @@ config = {
     "img_size": 32,
     "augment": True,
     "normalization": "cifar10",
-    "checkpoint_dir": "/content/drive/MyDrive/cv_ckpts"  # Opcional: salva pesos no Google Drive
+    "checkpoint_dir": "checkpoints",
 }
 
-# Executa o pipeline completo da Pessoa 1
-run_experiment(lambda: CustomCNN.from_config(config), config)
+if __name__ == "__main__":
+    # Executa o pipeline completo da Pessoa 1
+    run_experiment(lambda: CustomCNN.from_config(config), config)

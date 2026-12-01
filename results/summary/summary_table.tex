@@ -8,10 +8,20 @@
     \toprule
     Experimento & Modelo & Parâm. & Acc. val (\%) & Acc. teste (\%) & Treino (min) & Infer. (ms/img) \\
     \midrule
+    p1\_exp1\_kernel5 & CustomCNN-Kernel5 & 1.32M & 88.50 & — & 9.1 & 0.0683 \\
+    p1\_exp2\_dropout02 & CustomCNN-Dropout02 & 814.6k & 89.16 & — & 7.3 & 0.0390 \\
     p2\_baseline & CustomCNN-baseline & 814.6k & 88.08 & — & 11.7 & 0.0461 \\
     p2\_exp1\_sem\_bn & CustomCNN-SemBatchNorm & 814.1k & 82.40 & — & 11.2 & 0.0464 \\
     p2\_exp2\_profundidade\_2blocos & CustomCNN-2Blocos & 1.12M & 83.62 & — & 11.2 & 0.0409 \\
     p2\_exp2\_profundidade\_4blocos & CustomCNN-4Blocos & 1.44M & 89.82 & 89.44 & 11.2 & 0.0534 \\
+    p3\_resnet18\_frozen\_128 & ResNet18-frozen & 11.18M & 85.50 & — & 8.6 & 0.6589 \\
+    p3\_resnet18\_full\_128 & ResNet18-full & 11.18M & 96.38 & 96.08 & 22.5 & 0.4665 \\
+    p3\_resnet18\_full\_difflr\_128 & ResNet18-full-difflr & 11.18M & 96.38 & — & 22.7 & 0.6061 \\
+    p3\_resnet18\_partial\_128 & ResNet18-partial & 11.18M & 94.44 & — & 10.9 & 0.4608 \\
+    p3\_resnet18\_scratch\_128 & ResNet18-scratch & 11.18M & 91.88 & — & 22.5 & 0.4665 \\
+    p4\_mobilenetv2\_frozen\_128 & MobileNetV2-frozen & 2.24M & 85.56 & — & 10.4 & 0.4001 \\
+    p4\_mobilenetv2\_full\_128 & MobileNetV2-full & 2.24M & 96.18 & 95.48 & 18.3 & 0.3254 \\
+    p4\_mobilenetv2\_partial\_128 & MobileNetV2-partial & 2.24M & 94.40 & — & 13.7 & 0.3213 \\
     \bottomrule
   \end{tabular}}
 \end{table}

@@ -27,7 +27,7 @@ config = {
     "img_size": 32,
     "augment": True,
     "normalization": "cifar10",
-    "checkpoint_dir": "/content/drive/MyDrive/cv_ckpts",
+    "checkpoint_dir": "checkpoints",
 }
 
 if __name__ == "__main__":
