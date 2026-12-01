@@ -1,0 +1,258 @@
+% ==============================================================================
+% Rascunho da Seção "Materiais e Métodos" — Infraestrutura Comum (Pessoa 1)
+% Gerado estritamente a partir do código do repositório:
+%   src/data.py, src/engine.py, src/metrics.py, models/custom_cnn.py e config.json
+% Requer no preâmbulo do artigo: \usepackage{booktabs} (se usar a tabela de ambiente)
+% ==============================================================================
+
+\section{Materiais e Métodos}
+\label{sec:materiais_metodos}
+
+Para assegurar comparabilidade justa e reprodutibilidade entre todos os experimentos
+conduzidos pelo grupo, foi desenvolvida uma infraestrutura comum em PyTorch que
+centraliza o carregamento dos dados, o pré-processamento, o ciclo de treinamento e
+validação, a coleta de métricas e o registro automático de configurações e artefatos.
+
+\subsection{Conjunto de Dados e Divisão Estratificada}
+
+Os experimentos foram conduzidos com o conjunto de dados \textit{CIFAR-10}, composto
+por 60.000 imagens coloridas (RGB) de resolução $32 \times 32$ pixels, distribuídas
+uniformemente entre 10 classes: \textit{airplane}, \textit{automobile}, \textit{bird},
+\textit{cat}, \textit{deer}, \textit{dog}, \textit{frog}, \textit{horse},
+\textit{ship} e \textit{truck}. Originalmente, o conjunto é particionado em 50.000
+imagens de treinamento e 10.000 imagens de teste.
+
+A partir das 50.000 imagens originais de treinamento, foi realizada uma divisão
+estratificada por classe em 45.000 imagens para treinamento (4.500 por classe) e
+5.000 imagens para validação (500 por classe). O particionamento foi executado uma
+única vez utilizando o gerador pseudoaleatório \texttt{numpy.random.default\_rng}
+com semente fixa (\texttt{seed = 42}), e os índices resultantes foram salvos e
+versionados no arquivo \texttt{data/split\_indices.json}. A cada carregamento, o
+módulo de dados valida a integridade da partição, garantindo ausência de índices
+duplicados, interseção nula entre treino e validação e cobertura completa das 50.000
+amostras. Dessa forma, todos os modelos e estratégias avaliados pelo grupo utilizam
+exatamente os mesmos subconjuntos.
+
+Em conformidade com o protocolo experimental, o conjunto de teste (10.000 imagens)
+permanece isolado durante todo o desenvolvimento e ajuste de hiperparâmetros: a
+função padrão de carregamento (\texttt{get\_dataloaders}) expõe exclusivamente os
+\textit{loaders} de treinamento e validação, enquanto o acesso ao conjunto de teste
+(\texttt{get\_test\_loader}) exige a passagem explícita do argumento
+\texttt{run\_test=True}, levantando uma exceção (\texttt{PermissionError}) caso
+contrário.
+
+\subsection{Pré-processamento e \textit{Data Augmentation}}
+
+O \textit{pipeline} de pré-processamento suporta resolução de entrada configurável
+(\texttt{img\_size}), mantendo $32 \times 32$ pixels para a CNN própria e permitindo
+redimensionamento bilinear com \textit{antialiasing} (\texttt{Resize(img\_size, antialias=True)})
+para resoluções maiores (como $64 \times 64$, $128 \times 128$ ou $224 \times 224$) nos
+experimentos de \textit{transfer learning}. Todas as imagens são convertidas para
+tensores no intervalo $[0, 1]$ (\texttt{ToTensor}) e normalizadas por canal
+(\texttt{Normalize}). Para a CNN própria, aplicam-se a média e o desvio padrão do
+CIFAR-10 ($\mu = (0{,}4914;\; 0{,}4822;\; 0{,}4465)$ e
+$\sigma = (0{,}2470;\; 0{,}2435;\; 0{,}2616)$); para os modelos pré-treinados no
+\textit{ImageNet}, adota-se a normalização correspondente ao pré-treinamento
+($\mu = (0{,}485;\; 0{,}456;\; 0{,}406)$ e $\sigma = (0{,}229;\; 0{,}224;\; 0{,}225)$),
+mantendo essa escolha registrada no arquivo de configuração de cada experimento.
+
+Quando habilitado (\texttt{augment=True}), o aumento de dados (\textit{data augmentation})
+é aplicado exclusivamente ao conjunto de treinamento e consiste em:
+(i) recorte aleatório \texttt{RandomCrop} na resolução alvo com preenchimento por
+reflexão (\texttt{padding\_mode="reflect"}) e margem proporcional à resolução
+($\max(4, \lfloor \texttt{img\_size}/8 \rfloor)$ pixels — equivalente a 4 pixels para
+imagens $32 \times 32$); e (ii) espelhamento horizontal aleatório
+(\texttt{RandomHorizontalFlip}, probabilidade $p = 0{,}5$). Os conjuntos de validação
+e teste utilizam sempre transformações determinísticas (apenas redimensionamento,
+quando aplicável, conversão para tensor e normalização), garantindo que o desempenho
+seja medido sobre amostras não distorcidas.
+
+\subsection{Arquitetura Parametrizável da CNN Própria}
+
+% TODO (Pessoa 2): detalhar aqui a arquitetura baseline oficial escolhida e as
+% modificações arquiteturais avaliadas (seções 1.1 do enunciado).
+Para viabilizar variações arquiteturais controladas na etapa da CNN própria, a
+classe \texttt{CustomCNN} (\texttt{models/custom\_cnn.py}) foi estruturada de forma
+modular e parametrizável via argumentos ou dicionário de configuração
+(\texttt{CustomCNN.from\_config}). A rede é composta por uma sequência de blocos
+convolucionais (\texttt{ConvBlock}), cada qual formado por \texttt{convs\_per\_block}
+camadas convolucionais 2D com preenchimento \textit{same} ($\texttt{padding} = \lfloor k/2 \rfloor$),
+seguidas opcionalmente por \textit{Batch Normalization} (\texttt{BatchNorm2d}, caso em que o
+termo de viés da convolução é desabilitado) e função de ativação (ReLU por padrão,
+com suporte a LeakyReLU, GELU e ELU), encerrando-se com \textit{pooling} espacial $2 \times 2$
+(\texttt{MaxPool2d} por padrão ou \texttt{AvgPool2d}) e \texttt{Dropout2d} opcional.
+Ao final dos blocos convolucionais, os mapas de características são achatados e
+encaminhados a um classificador totalmente conectado configurável em número de camadas
+ocultas, quantidade de neurônios e taxa de \texttt{Dropout}, culminando na camada
+linear de saída com 10 \textit{logits}. Toda a especificação arquitetural efetiva é
+exportada automaticamente para o arquivo \texttt{config.json} de cada execução.
+
+\subsection{Protocolo Experimental, Treinamento e Reprodutibilidade}
+
+Todos os treinamentos seguem um contrato comum implementado em \texttt{src/engine.py}.
+A função de perda adotada é a entropia cruzada (\texttt{CrossEntropyLoss}), com suporte
+opcional a \textit{label smoothing} (padrão $0{,}0$). O otimizador é construído
+exclusivamente sobre os parâmetros treináveis do modelo (\texttt{requires\_grad=True}),
+permitindo o congelamento parcial ou total do \textit{backbone} nos experimentos de
+\textit{transfer learning}, além de aceitar grupos de parâmetros customizados. A
+infraestrutura suporta os otimizadores SGD (com \textit{momentum} e aceleração de
+Nesterov), Adam e AdamW, bem como estratégias de escalonamento da taxa de aprendizado
+(\texttt{CosineAnnealingLR}, \texttt{StepLR} e \texttt{ReduceLROnPlateau} monitorando a
+acurácia de validação), parada antecipada (\textit{early stopping}) e treinamento em
+precisão mista automática (\texttt{torch.amp.GradScaler}).
+
+Como configuração padrão da infraestrutura, definem-se: \textit{batch size} de 128
+no treinamento e 256 na validação/teste, 30 épocas, otimizador SGD com taxa de
+aprendizado inicial $0{,}01$, \textit{momentum} $0{,}9$ (Nesterov ativo), decaimento de
+pesos (\textit{weight decay}) de $5 \times 10^{-4}$ e escalonamento cosseno
+(\texttt{CosineAnnealingLR}). Eventuais ajustes desses hiperparâmetros em experimentos
+específicos ficam registrados integralmente no \texttt{config.json} correspondente.
+
+Ao término de cada época, o modelo é avaliado no conjunto de validação e o melhor
+estado de pesos (\texttt{best.pt}) é armazenado com base na maior acurácia de validação
+(\texttt{best\_val\_acc}). Ao concluir o treinamento, os pesos da melhor época são
+restaurados automaticamente para a avaliação final de validação e geração dos gráficos.
+Somente após a seleção da melhor configuração de cada abordagem pela validação, o
+modelo escolhido é avaliado uma única vez no conjunto de teste a partir de seu
+\textit{checkpoint} salvo (\texttt{evaluate\_test\_from\_checkpoint(..., run\_test=True)}).
+
+Para reprodutibilidade, a função \texttt{set\_seed} fixa as sementes de \texttt{random},
+\texttt{numpy}, \texttt{torch} (CPU e CUDA) e \texttt{PYTHONHASHSEED}, além de
+inicializar deterministicamente os \textit{workers} e o gerador de embaralhamento dos
+\texttt{DataLoader}s (\texttt{seed\_worker} e \texttt{torch.Generator}). No modo padrão
+(\texttt{deterministic=False}), mantém-se \texttt{cudnn.benchmark=True} em favor de
+desempenho computacional, oferecendo-se a opção \texttt{deterministic=True} para
+reprodutibilidade estrita. Cada experimento gera automaticamente um diretório próprio
+contendo \texttt{config.json}, \texttt{metrics.json}, \texttt{model\_summary.txt},
+curvas de aprendizado (\texttt{learning\_curves.png}) e matrizes de confusão
+(\texttt{confusion\_matrix.png} e, quando aplicável, \texttt{confusion\_matrix\_test.png}).
+
+\subsection{Métricas de Avaliação}
+
+A métrica principal de desempenho é a acurácia global de classificação, acompanhada
+da evolução da função de perda e da acurácia nos conjuntos de treinamento e validação
+ao longo das épocas para diagnóstico de \textit{overfitting} e \textit{underfitting}.
+Para análise detalhada por classe, calcula-se a matriz de confusão (em valores brutos
+e normalizada por linha, onde a diagonal principal corresponde ao \textit{recall} de
+cada classe), bem como \textit{precision}, \textit{recall}, \textit{F1-score} e suporte
+individuais para as 10 classes do CIFAR-10.
+
+O custo computacional e a complexidade dos modelos são quantificados por meio de:
+(i) número total de parâmetros e número de parâmetros treináveis;
+(ii) tempo total de treinamento e tempo médio por época (em segundos); e
+(iii) tempo médio de inferência por \textit{batch} e por imagem (em milissegundos).
+Todas as medições de tempo utilizam sincronização explícita da GPU
+(\texttt{torch.cuda.synchronize()}) antes da leitura do relógio de alta resolução
+(\texttt{time.perf\_counter}). Na inferência, executada sob \texttt{@torch.inference\_mode()},
+cronometra-se apenas a passagem direta (\textit{forward}) com os dados já alocados no
+dispositivo, descartando-se os dois primeiros \textit{batches} (\texttt{warmup\_batches=2})
+para eliminar a sobrecarga inicial de alocação e seleção de \textit{kernels} da cuDNN.
+
+\subsection{Ambiente de Hardware e Software}
+
+A infraestrutura registra automaticamente os metadados de hardware e software em cada
+execução (\texttt{get\_hardware\_info}), identificando também se o experimento foi
+executado localmente ou em ambientes em nuvem (Google Colab ou Kaggle). Os experimentos
+executados localmente na estação de desenvolvimento utilizaram o ambiente resumido na
+Tabela~\ref{tab:ambiente_hw_sw}.
+% TODO (Grupo): caso experimentos finais sejam rodados no Colab/Kaggle ou em outras
+% máquinas dos integrantes, complementar a tabela com os respectivos ambientes registrados
+% nos arquivos config.json.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Especificações de hardware e software do ambiente local de desenvolvimento.}
+  \label{tab:ambiente_hw_sw}
+  \begin{tabular}{ll}
+    \toprule
+    Componente & Especificação \\
+    \midrule
+    Sistema Operacional & Windows 10 \\
+    Processador (CPU) & Intel x64 (16 núcleos lógicos) \\
+    Acelerador (GPU) & NVIDIA GeForce RTX 4050 Laptop GPU (6{,}0 GB VRAM) \\
+    Python & 3.11.14 \\
+    PyTorch / TorchVision & 2.5.1+cu121 / 0.20.1+cu121 \\
+    CUDA / cuDNN & 12.1 / 90100 \\
+    NumPy & 2.3.5 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% ==============================================================================
+% CONTEXTO PARA ANALISE
+% Resumo objetivo das decisões de implementação e parâmetros padrão do projeto
+% (baseado em src/data.py, src/engine.py, src/metrics.py, models/custom_cnn.py e config.json)
+% ==============================================================================
+%
+% 1. DATASET E SPLIT (src/data.py)
+%    - Dataset: CIFAR-10 via torchvision.datasets.CIFAR10 (download automático na 1a vez;
+%      reaproveitamento local sem re-verificação de MD5 via try download=False / except download=True).
+%    - Classes (10): airplane, automobile, bird, cat, deer, dog, frog, horse, ship, truck.
+%    - Split fixo: 45.000 treino / 5.000 validação (estratificado: 4.500 e 500 imgs/classe),
+%      gerado uma única vez com numpy.random.default_rng(seed=42) e versionado em data/split_indices.json.
+%    - Validação de integridade (_validate_split): sem duplicatas, interseção vazia, soma = 50.000.
+%    - Isolamento do teste: get_dataloaders() retorna apenas {"train", "val"};
+%      get_test_loader(..., run_test=True) bloqueia acesso sem run_test=True com PermissionError.
+%    - DataLoaders: pin_memory=torch.cuda.is_available(), persistent_workers=(num_workers > 0),
+%      worker_init_fn=seed_worker, torch.Generator(seed) para embaralhamento reprodutível.
+%    - Suporte a subset_size estratificado (usado em smoke tests; None no experimento real).
+%
+% 2. PRE-PROCESSAMENTO E DATA AUGMENTATION (src/data.py)
+%    - Resolução configurável (img_size): 32 (padrão CNN própria) ou 64/128/224 (Transfer Learning).
+%      Quando img_size != 32 aplica Resize(img_size, antialias=True).
+%    - Normalizações suportadas:
+%        * "cifar10"  (padrão CNN própria): mean=(0.4914, 0.4822, 0.4465), std=(0.2470, 0.2435, 0.2616)
+%        * "imagenet" (Transfer Learning):  mean=(0.485, 0.456, 0.406),   std=(0.229, 0.224, 0.225)
+%    - Augmentation (somente no treino, se augment=True):
+%        * RandomCrop(img_size, padding=max(4, img_size // 8), padding_mode="reflect")
+%        * RandomHorizontalFlip(p=0.5)
+%    - Validação e teste usam sempre eval_tf (sem augmentation).
+%
+% 3. CNN PROPRIA PARAMETRIZAVEL (models/custom_cnn.py)
+%    - Classe CustomCNN + ConvBlock: [Conv2d(padding=k//2, bias=not use_batchnorm) -> (BatchNorm2d) ->
+%      Ativação] x convs_per_block -> Pooling 2x2 -> (Dropout2d), seguido de Flatten + MLP configurável.
+%    - Parâmetros padrão (ponto de partida, 814.570 parâmetros totais/treináveis):
+%        * filters/channels = (32, 64, 128), convs_per_block = 2 (6 convs + 2 FCs = 8 camadas paramétricas)
+%        * kernel_size = 3 (aceita int único ou sequência por bloco)
+%        * activation = "relu" (suporta relu, leaky_relu, gelu, elu)
+%        * pooling = "max" -> MaxPool2d(2) (suporta max, avg)
+%        * use_batchnorm = True (6 BatchNorm2d), conv_dropout = 0.0
+%        * fc_neurons/fc_hidden = (256,), dropout_rate/fc_dropout = 0.5, num_classes = 10, img_size = 32
+%    - Construção via dicionário: CustomCNN.from_config(config).
+%    - Exportação automática: get_architecture_config() salva toda a especificação em config.json
+%      (para outros modelos sem o método, extract_architecture_info() faz introspecção dos módulos PyTorch).
+%
+% 4. PROTOCOLO DE TREINO E HIPERPARAMETROS PADRAO (src/engine.py -> DEFAULT_CONFIG)
+%    - Função de perda: CrossEntropyLoss (label_smoothing=0.0).
+%    - Otimizador padrão: SGD (lr=0.01, momentum=0.9, nesterov=True, weight_decay=5e-4);
+%      também suporta Adam e AdamW; filtra apenas parâmetros com requires_grad=True;
+%      aceita optimizer/scheduler customizados (ex.: LR diferencial por camada).
+%    - Scheduler padrão: CosineAnnealingLR (T_max=epochs); também suporta StepLR (step_size=10, gamma=0.1),
+%      ReduceLROnPlateau (mode="max", factor=gamma, patience=3) e "none".
+%    - Batch size padrão: 128 (treino) / 256 (avaliação); epochs = 30; num_workers = 2.
+%    - Recursos opcionais: early_stopping_patience=None, amp=False (mixed precision CUDA).
+%    - Checkpoint: salva best.pt em <checkpoint_dir>/<experiment_name>/ com base na maior val_acc;
+%      ao final do treino restaura best_state no modelo.
+%    - Avaliação no teste: somente via run_test=True ou evaluate_test_from_checkpoint(..., run_test=True),
+%      atualizando metrics.json e gerando confusion_matrix_test.png.
+%    - Reprodutibilidade: seed=42, deterministic=False (cudnn.benchmark=True por padrão; opcional True).
+%    - Artefatos por experimento (results/<pX_experimento>/): config.json, metrics.json,
+%      model_summary.txt, learning_curves.png, confusion_matrix.png (+ confusion_matrix_test.png).
+%
+% 5. METRICAS E MEDICAO DE TEMPO (src/metrics.py e src/engine.py)
+%    - Acurácia global, loss médio, matriz de confusão bruta e normalizada por linha (recall/classe).
+%    - Métricas por classe: precision, recall, F1-score e suporte (per_class_metrics).
+%    - Complexidade: total e trainable parameters (count_parameters).
+%    - Tempos: Timer com torch.cuda.synchronize() + time.perf_counter();
+%      tempo total de treino (total_s) e média por época (mean_per_epoch_s);
+%      inferência em @torch.inference_mode() medindo apenas o forward na GPU, com warmup_batches=2,
+%      reportada em ms/batch e ms/imagem.
+%
+% 6. HARDWARE/SOFTWARE REGISTRADO NO CONFIG.JSON DE EXEMPLO (local)
+%    - Runtime: local | SO: Windows 10 | CPU: Intel64 (16 núcleos lógicos)
+%    - GPU: NVIDIA GeForce RTX 4050 Laptop GPU (6.0 GB VRAM), CUDA 12.1, cuDNN 90100
+%    - Software: Python 3.11.14, PyTorch 2.5.1+cu121, TorchVision 0.20.1+cu121, NumPy 2.3.5
+%    - Observação: tempos de treino/inferência só são comparáveis dentro do mesmo hardware;
+%      o hardware de cada execução fica salvo em config.json -> hardware.
+% ==============================================================================
+
