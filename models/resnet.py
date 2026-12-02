@@ -5,7 +5,8 @@ Carrega a ResNet18 do torchvision (pesos ImageNet-1k, `IMAGENET1K_V1`), troca a 
 
 Estratégias (o que é TREINADO em cada uma):
     "frozen"  -> apenas `fc` (backbone = extrator de características fixo)        ~5,1 mil parâm.
-    "partial" -> `layer4` + `fc` (último estágio residual é ajustado ao CIFAR-10) ~8,4 mi parâm.
+    "partial" -> `layer3` + `layer4` + `fc` (dois últimos estágios residuais)   ~10,5 mi parâm.
+                 (até o commit 8a322c2 era só `layer4` + `fc`, ~8,4 mi; ver config.json de cada run)
     "full"    -> rede inteira, partindo dos pesos do ImageNet (fine-tuning)     ~11,2 mi parâm.
     "scratch" -> rede inteira, SEM pesos pré-treinados (controle experimental)  ~11,2 mi parâm.
 
@@ -36,7 +37,7 @@ STRATEGIES = ("frozen", "partial", "full", "scratch")
 # Prefixos de parâmetros treináveis em cada estratégia (None = todos treináveis).
 _TRAINABLE_PREFIXES: dict[str, tuple[str, ...] | None] = {
     "frozen": ("fc.",),
-    "partial": ("layer4.", "fc."),
+    "partial": ("layer3.", "layer4.", "fc."),
     "full": None,
     "scratch": None,
 }

@@ -32,7 +32,8 @@ def collect_runs(results_dir: Path, img_size: int | None = None) -> list[dict]:
         if not (exp_dir.is_dir() and cfg_path.exists() and met_path.exists()):
             continue
         cfg, met = load_json(cfg_path), load_json(met_path)
-        if cfg.get("smoke_test") or (img_size and cfg.get("img_size") != img_size):
+        # Rodadas do protocolo multi-seed (v2) são resumidas em summarize_resnet18_sweep.py.
+        if cfg.get("smoke_test") or cfg.get("sweep") or (img_size and cfg.get("img_size") != img_size):
             continue
         runs.append({
             "dir": exp_dir,
